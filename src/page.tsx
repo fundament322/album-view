@@ -11,9 +11,9 @@ import {DescendantList} from './descendants';
 import {Fan,home,Zoom} from './fan';
 import {Places,coord,nearbyPlaces} from './places';
 import {fileURL,initials} from './assets';
-import {Portrait} from './Portrait';
+import {Portrait,hasPortrait,MorePortraits} from './Portrait';
 type Panel={type:'person'|'search'|'item'|'place'|'places'|'help'|'history',id?:string};
-export function Avatar({p}:{p:Person}){return <span className={'avatar '+p.sex}>{p.photo?<Portrait p={p}/>:initials(p.name)}</span>}
+export function Avatar({p}:{p:Person}){return <span className={'avatar '+p.sex}>{hasPortrait(p)?<Portrait p={p}/>:initials(p.name)}</span>}
 export function Preview({e}:{e:Item}){
  return e.mime==='application/pdf'?<span className="pdf"><FileText/>PDF</span>:e.file?<img loading="lazy" src={fileURL(e.file)} alt={e.title}/>:<FileText/>
 }
@@ -21,6 +21,17 @@ const pages=['Дерево','Архив','Хронология','Места','К
 const icons=[Network,Archive,CalendarDays,MapPin,BookOpen];
 const url='https?://[^\\s]+';
 function Sources({value}:{value:string}){return <div className="source">{value.split(new RegExp('('+url+')','g')).map((s,i)=>/^https?:\/\//.test(s)?<a key={i} href={s} target="_blank" rel="noopener noreferrer">{s.split('/')[2]}</a>:<Fragment key={i}>{s}</Fragment>)}</div>}
+function ProfilePortrait({p}:{p:Person}){
+ const ref=useRef<HTMLDialogElement>(null);
+ if(!hasPortrait(p))return <span className="avatarButton"><Avatar p={p}/></span>;
+ return <>
+  <button className="avatarButton" aria-label="Увеличить портрет" onClick={()=>ref.current?.showModal()}><Avatar p={p}/></button>
+  <dialog ref={ref} className="portraitZoom" aria-label={p.name} onKeyDown={e=>e.stopPropagation()} onClick={()=>ref.current?.close()}>
+   <button type="button" aria-label="Закрыть портрет"><X/></button>
+   <Portrait p={p} alt={p.name}/>
+  </dialog>
+ </>;
+}
 function status(p:Person){
  if(p.nameStatus==='reading')return 'Имя требует сверки';
  return p.nameStatus==='role'?'Имя неизвестно':p.nameStatus==='inferred'?'Имя по отчествам детей':'';
@@ -30,14 +41,6 @@ const matches=(q:string,...words:string[])=>norm(words.join(' ')).includes(norm(
 const fileRef=(s:string)=>s.match(/https?:\/\/[^\s]+/)?.[0]||'';
 function collection(t:Tree){
  const docs=t.items.filter(e=>e.file);
- const represented=new Set(docs.map(e=>e.file));
- for (const p of t.people) {
-   if(!p.photo||represented.has(p.photo))continue;
-   represented.add(p.photo);
-   const members=t.people.filter(x=>x.photo===p.photo);
-   docs.push({id:'image:'+p.id,title:members.map(x=>x.name).join(', '),file:p.photo,
-     people:members.map(x=>x.id),date:'',place:'',text:'',source:'',transcription:''});
- }
  const urls=new Set<string>(docs.map(e=>fileRef(e.source)).filter(Boolean));
  const records:Item[]=[];
  for(const p of t.people){
@@ -152,8 +155,8 @@ export default function Page({initialTree}:{initialTree:Tree}){
    case 'person':if(!person)return null;
     const pictures=docs.filter(e=>e.people.includes(person.id));
     const bio=person.bio||'';
-    const photo=person.photo?docs.find(e=>e.file===person.photo):null;
-    return <><div className="identity">{photo?<button className="avatarButton" aria-label="Открыть фотографию" onClick={()=>read(photo)}><Avatar p={person}/></button>:<span className="avatarButton"><Avatar p={person}/></span>}<div><h2>{person.name}</h2><button className="who" onClick={()=>section(1)}>{join(relations.get(person.id)?.label||'Родство пока не указано',status(person),lifespan(person))}<ChevronRight/></button></div></div>
+    return <><div className="identity"><ProfilePortrait p={person}/><div><h2>{person.name}</h2><button className="who" onClick={()=>section(1)}>{join(relations.get(person.id)?.label||'Родство пока не указано',status(person),lifespan(person))}<ChevronRight/></button></div></div>
+      <MorePortraits p={person}/>
       <div className="actions"><button className="primary" onClick={()=>mount(person.id)}><GitFork/>В центр</button></div>
       <div className="segments profileTabs">{['История','Семья','Источники','Заметки'].map((s,i)=><button key={i} className={pt===i?'on':''} onClick={e=>{section(i);const a=e.currentTarget.closest('aside');if(a&&a.scrollTop>120)a.scrollTo({top:e.currentTarget.parentElement!.offsetTop-60})}}>{s}</button>)}</div>
       {pt===0&&<>

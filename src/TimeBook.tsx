@@ -2,7 +2,7 @@
 import {Fragment, useEffect, useMemo, useRef, useState, type CSSProperties} from 'react';
 import {Award, BookOpen, FileText, Flower2, Leaf, ScrollText, X} from 'lucide-react';
 import {byId, join, year, type Tree, type Item, type Person} from './model';
-import {Portrait} from './Portrait';
+import {Portrait,hasPortrait} from './Portrait';
 import {fileURL} from './fan';
 import {coord} from './places';
 import {relatives} from './kin';
@@ -17,9 +17,9 @@ function short(p:Person) {
  return parts.length===3&&/вич|вна|ична|ич$/.test(parts[1])?parts[0]+' '+parts[2]:p.name;
 }
 function Miniature({e,people}:{e:Item,people:Person[]}) {
- const subject=people.find(p=>p.photo);
- if(!e.file&&subject?.photoFrame)return <Portrait p={subject}/>;
- const file=imageItem(e)?e.file:!e.file?subject?.photo:'';
+ const subject=people.find(hasPortrait);
+ if(!e.file&&subject)return <Portrait p={subject}/>;
+ const file=imageItem(e)?e.file:'';
  if(file)return <img loading="lazy" decoding="async" alt="" src={fileURL(file)}/>;
  const Icon=e.file?FileText:/наград|орден|медал/i.test(e.title)?Award:e.id.startsWith('birth:')?Leaf:e.id.startsWith('death:')?Flower2:e.source?ScrollText:BookOpen;
  return <span className="tb-imprint"><Icon strokeWidth={1}/></span>;
@@ -56,7 +56,7 @@ export function Chronicle({tree,events,stories,read,profile,zoom}:Props&{stories
        {(text||meta)&&<button className="tb-excerpt" onClick={open}>{meta&&<span>{meta}{text?' · ':''}</span>}{text}</button>}
        {people.length>0&&<div className="tb-people">
         <div>{people.slice(0,3).map(p=><button key={p.id} onClick={()=>profile(p.id)} className={'tb-portrait tb-'+p.sex} title={p.name} aria-label={p.name}>
-          {p.photo?<Portrait p={p}/>:short(p).split(' ').slice(0,2).map(s=>s[0]).join('')}
+          {hasPortrait(p)?<Portrait p={p}/>:short(p).split(' ').slice(0,2).map(s=>s[0]).join('')}
         </button>)}</div>
         <span>{people.slice(0,3).map((p,n)=><Fragment key={p.id}>{n>0?', ':''}<button onClick={()=>profile(p.id)}>{short(p)}</button></Fragment>)}{people.length>3&&<button className="tb-more" onClick={open}> и ещё {people.length-3}</button>}</span>
        </div>}
@@ -189,7 +189,7 @@ export function FamilyBook({tree,events,read,profile,relation}:Props&{relation:(
       {ch.kind==='story'&&<>
        {p&&<>{ch.title!==p.name&&<p>{personLink(p)}{note(p.source)}</p>}
          {lines(p.bio).map((v,k)=><p key={k}>{v}{k===0&&ch.title===p.name&&note(p.source)}</p>)}
-         {p.photo&&<figure className="tb-photo"><button className="tb-art" onClick={()=>profile(p.id)}><Portrait p={p} alt={p.name}/></button><figcaption>{p.name}</figcaption></figure>}
+         {hasPortrait(p)&&<figure className="tb-photo"><button className="tb-art" onClick={()=>profile(p.id)}><Portrait p={p} alt={p.name}/></button><figcaption>{p.name}</figcaption></figure>}
        </>}
        {ch.items.map(e=><Fragment key={e.id}>
         {ch.title!==e.title&&<h3><button className="tb-link" onClick={()=>read(e)}>{e.title}</button></h3>}

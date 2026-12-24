@@ -223,3 +223,15 @@ header .float:hover,.controls button.float:hover{background:#fffef9}
 .familyStart progress{width:min(270px,75vw);accent-color:#514e43}
 .mediaWarning{z-index:1000;position:fixed;bottom:6%;left:50%;transform:translateX(-50%);background:#26251f;color:white;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;border-radius:20px;padding:14px 20px;max-width:92vw;width:max-content}
 .mediaWarning button,.familyStart button{color:inherit;text-decoration:underline;min-height:40px;padding:0 6px}
+
+dialog.portraitZoom{position:fixed;inset:0;margin:auto;padding:0;border:0;border-radius:20px;overflow:hidden;background:#151515;max-width:96vw;max-height:92dvh;box-shadow:0 12px 60px #0006}
+dialog.portraitZoom::backdrop{background:#12110fba}
+dialog.portraitZoom>.portraitDetail{display:block;width:min(87vw,77dvh,600px);height:min(87vw,77dvh,600px);aspect-ratio:1;object-fit:contain}
+dialog.portraitZoom button{position:absolute;top:10px;right:10px;color:white;background:#10101099;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+dialog.portraitZoom button svg{width:24px;height:24px}
+
+.morePortraits{display:flex;gap:8px;align-items:center;margin:10px 0}
+.morePortraits>button{display:block;width:60px;height:60px;padding:0;overflow:hidden;border-radius:12px;border:1px solid #2222}
+.morePortraits>button:hover,.morePortraits>button:focus-visible{outline:2px solid #7e795f;outline-offset:2px}
+.morePortraits>button>.portraitDetail{display:block;width:100%;height:100%}
+.morePortraits dialog.portraitZoom button{font-size:30px}

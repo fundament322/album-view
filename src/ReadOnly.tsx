@@ -16,7 +16,7 @@ export function ReadOnly({openAlbum}:{openAlbum:(hash:string)=>Promise<Album>}){
    const data=await openAlbum(location.hash);
    if(!active)return;
    const tree=normalize(data.tree);
-   const files=[...new Set([...tree.people.map(p=>p.photo),...tree.items.map(e=>e.file)].filter((k):k is string=>!!k))];
+   const files=[...new Set([...tree.people.flatMap(p=>[p.photo,...(p.photoExtras||[])]),...tree.items.map(e=>e.file)].filter((k):k is string=>!!k))];
    const total=files.length;
    let done=0,missing=0;
    set({done,total});

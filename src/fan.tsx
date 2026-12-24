@@ -1,6 +1,7 @@
 'use client';
 import React,{useEffect,useRef,useState,useMemo} from 'react';
 import {type Tree,type Person,lifespan} from './model';
+import {Portrait,hasPortrait} from './Portrait';
 import {fanSectors,type Pedigree} from './ancestry';
 import {descendants} from './descent';
 import {LowerTree} from './descendants';
@@ -140,7 +141,7 @@ function Drawing({w,h,tree,focus,pedigree,choose,view:v}:FanProps&{w:number,h:nu
         <circle r={hole} fill="transparent"/>
         <g clipPath="url(#crop)">
           <rect x={-portrait/2} y={-portrait/2} width={portrait} height={portrait} fill="#dfdace"/>
-          {!root.photo?<text fontStyle="italic" fontSize={portrait*.46} fill="#534d42">{initials(root.name)}</text>:root.photoFrame?<svg x={-portrait/2} y={-portrait/2} width={portrait} height={portrait} viewBox={root.photoFrame.slice(0,2).concat(root.photoFrame[2],root.photoFrame[2]).join(' ')} overflow="hidden"><image width={root.photoFrame[3]} height={root.photoFrame[4]} href={fileURL(root.photo)}/></svg>:<image x={-portrait/2} y={-portrait/2} width={portrait} height={portrait} href={fileURL(root.photo)} preserveAspectRatio="xMidYMid slice"/>}
+          {!hasPortrait(root)?<text fontStyle="italic" fontSize={portrait*.46} fill="#534d42">{initials(root.name)}</text>:<Portrait p={root} side={portrait}/>}
         </g>
         <text y={nameY} fontSize={portrait*Math.min(.34,5.25/name.length)} fill="#27231f">{name}</text>
         <text y={dateY} className="yr" fill="#655f54" fontSize={portrait*.242}>{lifespan(root)}</text>
