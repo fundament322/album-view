@@ -1,0 +1,32 @@
+name: Publish viewer
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '21 */4 * * *'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: node prepare.mjs
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: web
+          retention-days: 1
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,4 @@
+web/album.bin
+web/media/
+.env*
+node_modules/
