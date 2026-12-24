@@ -73,7 +73,7 @@ export function kinship(t:Tree,focus:string){
   const result=new Map<string,Relation>();
   const root=t.people.find(p=>p.id===focus);
   if(!root)return result;
-  result.set(focus,{label:focus===t.root?'В центре':'В центре',path:[focus]});
+  result.set(focus,{label:'В центре',path:[focus]});
   const links=new Map(t.people.map(p=>[p.id,neighbors(t,p)]));
   // Blood paths may ascend, cross one sibling link and descend. Never
   // ascend via a child to reach an unrelated parent or their ancestors.

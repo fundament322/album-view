@@ -1,0 +1,24 @@
+.mp-world,.mp-map{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mp-world{pointer-events:none}
+.mp-map text{text-anchor:middle;dominant-baseline:central;font:12px Inter,Arial,sans-serif;pointer-events:none}
+.mp-map .mp-dot{cursor:pointer;outline:none}
+.mp-map .mp-spot{fill:#404f50;stroke:#ffffffef;stroke-width:2;filter:drop-shadow(0 2px 3px #42514e22);transition:fill .16s ease,transform .18s ease;transform-box:fill-box;transform-origin:center}
+.mp-map .mp-dot:is(:hover,:focus-visible,.mp-selected) .mp-spot{fill:#805e3b;transform:scale(1.13)}
+.mp-map .mp-dot:focus-visible .mp-spot{stroke:#ad7845;stroke-width:3}
+.mp-map .mp-count{fill:#fff;font-size:11.5px;font-weight:400;font-variant-numeric:tabular-nums}
+.mp-map .mp-name,.mp-map .mp-town text,.mp-map .mp-region{paint-order:stroke;stroke-linejoin:round;stroke:#f8f6f0e8;stroke-width:3.3;fill:#282f30}
+.mp-map .mp-name{font-size:12px}
+.mp-map .mp-town,.mp-map .mp-region{pointer-events:none;fill:#959a90}
+.mp-map .mp-town text{fill:#858981;font-size:11px;stroke-width:2.6}
+.mp-map .mp-region{font-size:10px;letter-spacing:1.55px;fill:#a7a69f;stroke-width:2}
+.mp-message{z-index:2}
+.mp-credits{position:absolute;bottom:calc(6px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;z-index:2;font:11px/1.2 Inter,sans-serif;color:#69736f;text-shadow:0 1px 5px #fff}
+.mp-credits a{color:inherit;text-decoration:none}
+.mp-credits a:hover{text-decoration:underline}
+.mp-chooser{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;max-width:85vw;min-width:220px;max-height:55%;overflow-y:auto;z-index:4;padding:16px;border-radius:20px!important}
+.mp-chooser strong{font:18px var(--book);margin:0 6px 6px}
+.mp-chooser button{padding:10px;justify-content:flex-start;border-radius:10px;text-align:left;overflow-wrap:anywhere;flex-shrink:0}
+.mp-chooser button:hover{background:#e8e8df}
+@media (max-width:900px),(max-height:550px){.mp-credits{font-size:9px;bottom:3px}}
+@media (max-width:660px) and (orientation:landscape){.mp-credits{left:10px;top:54px;bottom:auto;transform:none}}
+@media (prefers-reduced-motion:reduce){.mp-map .mp-spot{transition:none}}

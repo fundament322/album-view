@@ -1,6 +1,7 @@
 'use client';
 import React,{useEffect,useRef,useState,useMemo} from 'react';
-import {type Tree,type Person,who,byId,lifespan} from './model';
+import {type Tree,type Person,lifespan} from './model';
+import {fanSectors,type Pedigree} from './ancestry';
 import {descendants} from './descent';
 import {LowerTree} from './descendants';
 import {Minus,Plus,Scan} from 'lucide-react';
@@ -13,9 +14,9 @@ export function zoom(v:View,f:number,x=0,y=0){
   const k=bound(v.k*f,.25,40);
   return {x:x+(v.x-x)*k/v.k,y:y+(v.y-y)*k/v.k,k};
 }
-export function Zoom({view:v,move}:Camera){return <><div className="float group zoom">
+export function Zoom({view:v,move,factor=100}:Camera&{factor?:number}){return <><div className="float group zoom">
   <button aria-label="Отдалить" onClick={()=>move(zoom(v,1/1.25))}><Minus/></button>
-  <button title="Исходный масштаб" onClick={()=>move(home)}>{Math.round(v.k*100)}%</button>
+  <button title="Исходный масштаб" onClick={()=>move(home)}>{Math.round(v.k*factor)}%</button>
   <button aria-label="Приблизить" onClick={()=>move(zoom(v,1.25))}><Plus/></button></div>
   <button className="float round" title="Показать целиком" aria-label="Показать целиком" onClick={()=>move(home)}><Scan/></button></>}
 export function Surface({view,move,children,label}:{label:string,children:(w:number,h:number)=>React.ReactNode}&Camera){
@@ -60,102 +61,90 @@ const polar=(r:number,a:number)=>[r*Math.sin(a*rad),-r*Math.cos(a*rad)];
 function wedge(s:number,e:number,r:number,R:number){
   return 'M'+polar(r,s)+' L'+polar(R,s)+' A'+R+','+R+' 0 0 1 '+polar(R,e)+' L'+polar(r,e)+' A'+r+','+r+' 0 0 0 '+polar(r,s)+'Z'
 }
-const colors=[[202,179,147],[149,189,147],[140,176,201],[211,151,145]];
+import {fileURL,initials} from './assets';
+export {fileURL};
+const colors=[[206,194,172],[185,215,181],[178,202,215],[214,183,181]];
 function shade(branch:number,opacity:number){
-  return 'rgb('+colors[branch].map((c,i)=>Math.round(c*opacity+[249,248,241][i]*(1-opacity))).join(',')+')';
+  return 'rgb('+colors[branch].map((c,i)=>Math.round(c*opacity+[246,245,239][i]*(1-opacity))).join(',')+')';
 }
-const fileURL=()=>'';
-const short=(s:string,n:number)=>s.length<=n?s:s.slice(0,Math.max(1,n-1))+'…';
-export function Fan({tree,focus,gens,choose,view,move}:{tree:Tree,focus:string,gens:number,choose:(path:string,p?:Person)=>void}&Camera){
+type FanProps={tree:Tree,focus:string,pedigree:Pedigree,choose:(path:string,p?:Person)=>void};
+export function Fan({view,move,...data}:FanProps&Camera){
   return <Surface label="Веер родословной" view={view} move={move}>{(w,h)=>
-    <Drawing {...{w,h,tree,focus,gens,choose,view}}/>}</Surface>
+    <Drawing key={data.focus} {...data} {...{w,h,view}}/>}</Surface>
 }
-function Drawing({w,h,tree,focus,gens,choose,view:v}:{w:number,h:number,tree:Tree,focus:string,gens:number,choose:(path:string,p?:Person)=>void,view:View}){
-  const root=byId(tree,focus)!,small=w<740;
-  const top=h<540?65:small?80:88,bottom=h<540?68:w<921?154:99,space=Math.max(143,h-top-bottom);
-  const rows=useMemo(()=>descendants(tree,focus).slice(0,gens-1),[tree,focus,gens]);
-  const depth=rows.length;
-  const R=depth?Math.max(46,Math.min(w*.475,(space-56)/(1.11+.265*depth))):
-    Math.max(70,Math.min(w*(small?.485:.456),space/1.245));
-  const hole=Math.min(R*.245,Math.max(42,R*.116)),a=depth?90:103.5;
-  const rr=Math.min(hole*.79,small?33:51);
-  const titleY=rr+(R<120?14:23);
-  const dateY=titleY+(R<120?14:22);
-  const anchor=(lifespan(root)||focus===tree.root?dateY:titleY)+(R<120?8:12);
-  const lower=Math.min(74*depth,Math.max(10,space-R-anchor));
-  const y=top+(depth?(space+R-anchor-lower)/2:(space+R*.755)/2);
-  const x=w/2,k=v.k,dy=h/2+v.y+(y-h/2)*k;
-  const count=gens-1;
-  const weights=Array.from({length:count},(_,i)=>[1.23,1.16,1.10,1.03,1,.95,.89,.82][i]||.7);
-  const unit=(R-hole)/weights.reduce((a,b)=>a+b,0);
-  const list=useMemo(()=>{
-    const idx=new Map(tree.people.map(p=>[p.id,p]));
-    let r=hole;
-    const elements:React.ReactNode[]=[];
-    let level:[string,Person|undefined][]=[['',root]];
-    for(let d=1;d<=count;d++){
-      const end=r+unit*weights[d-1],thick=end-r;
-      const next:typeof level=[];
-      const width=2*a/2**d;
-      for(const [prev,child] of level)for(const bit of ['0','1']){
-        const path=prev+bit;
-        const person=idx.get((bit==='0'?child?.father:child?.mother)||'');
-        const i=parseInt(path,2);
-        if(d>8&&!person&&!child)continue;
-        if(d<8||person)next.push([path,person]);
-        const start=-a+i*width,mid=start+width/2,ring=(end+r)/2;
-        const branch=d===1?(i?2:0):Math.floor(i/2**(d-2));
-        const strength=(person?.name?1.06:d===1?.92:d===2?.79:d===3?.67:d===4?.57:d===5?.49:.38)+(d>3?.075*Math.sin(i*37+d):0);
-        const title=person?.name||who(path);
-        const [cx,cy]=polar(ring,mid);
-        const len=ring*width*rad;
-        const words=person?.name.split(" ")||[];
-        const long=words.length>2?words[0]+" "+words.slice(-1)[0]:person?.name||who(path);
-        const tangent=d<=2||(d===3&&len>thick&&!!person?.name);
-        const label=person?.name&&k*(tangent?len:thick)<long.length*7+6?(person.nameStatus==="role"||words[0]==="Мать"?who(path):words[0]):long;
-        const rotate=tangent?mid:(mid<0?mid+90:mid-90);
-        const horizontal=tangent?len:thick,vertical=tangent?thick:len;
-        const ratio=Math.min(1.75,Math.max(1,k));
-        const size=Math.min((d===1?20:d===2?17:14)/ratio,vertical*.42,horizontal/(Math.min(18,label.length)*.61+1.25));
-        const visible=size*k>=9.3&&(person?.name||d<=3||(d===4&&k>=1.8))&&vertical*k>=15;
-        const secondary=person?.nameStatus==='inferred'?'по отчествам':person?.name?lifespan(person):'';
-        const showYear=visible&&secondary&&vertical>size*2.35&&horizontal>size*.49*secondary.length;
-        const add=false;
-        const plusR=Math.min(10/ratio,vertical*.145);
-        const offset=add?plusR*1.22:showYear?-size*.5:0;
-        const enabled=!!person?.name;
-        const click=()=>choose(path,person);
-        elements.push(<g className="sector" key={path} tabIndex={enabled?0:-1} role="button"
-          aria-label={(person?.name?'':'Имя неизвестно · ')+title+(d>1?' · '+(path[0]==='0'?'по отцу':'по матери'):'')}
-          onClick={click} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();click()}}}>
-          <title>{(person?.name?person.name+' · ':'Имя неизвестно · ')+who(path)+(d>1?(path[0]==='0'?' по отцу':' по матери'):'')}</title>
-          <path d={wedge(start,start+width,r,end)} fill={shade(branch,strength)} stroke="#f9f8f2"
-            strokeWidth={Math.min(1.4,d<=3?1.25:.84,len*k*.24)} vectorEffect="non-scaling-stroke"/>
-          {(visible||add)&&<g className="sectorText" transform={'translate('+cx+' '+cy+') rotate('+rotate+')'}>
-            {add&&<g transform={'translate(0 '+(visible?-size*.7:0)+')'}><circle r={plusR} fill="#ffffff85"/>
-              <path d={'M-'+plusR*.45+' 0h'+plusR*.9+' M0 -'+plusR*.45+'v'+plusR*.9} stroke="#3b4039" strokeWidth={1.15/ratio}/></g>}
-            {visible&&<text y={offset} fontSize={size}>{short(label,Math.floor(horizontal/size*1.6)-1)}</text>}
-            {showYear&&<text y={size*.71} fontSize={size*.72} className="yr">{secondary}</text>}
-          </g>}
-        </g>);
-      }
-      r=end;level=next;
-    }
-    return elements;
-  },[tree,root,count,hole,unit,k,a,choose]);
-  return <svg className="fan" width={w} height={h} viewBox={'0 0 '+w+' '+h}>
-    <defs><clipPath id="crop"><circle r={rr}/></clipPath></defs>
-    <g transform={'translate('+(x+v.x)+' '+dy+') scale('+k+')'}>
+type Hint={x:number,y:number,title:string};
+function Drawing({w,h,tree,focus,pedigree,choose,view:v}:FanProps&{w:number,h:number,view:View}){
+ const small=w<751&&h>w,root=pedigree.root.person,count=pedigree.levels.length-1,k=v.k;
+ const [hint,tip]=useState<Hint|null>(null);
+ const rows=useMemo(()=>descendants(tree,focus),[tree,focus]);
+ const depth=rows.length,space=Math.max(150,h-(small?212:Math.max(125,h*.22)));
+ const R=count===0?Math.min(135,space*.35,w*.32):
+   depth?Math.max(65,Math.min(w*.463,space*.97/(1.32+depth*.31))):Math.min(w*(small?.48:.45),h*(small?.52:.582));
+ const a=depth?90:103.5;
+ const hole=count?R*(small?.188:count<3?.2:.15):R*.56;
+ const portrait=Math.min(hole*.82,Math.max(24,.098*R)),nameY=portrait*.86,dateY=portrait*1.22;
+ const anchor=dateY+8;
+ const lower=Math.min(74*depth,Math.max(22,space-R-anchor));
+ const y=depth?((h-(small?50:0)+R-anchor-lower)/2):!count?h*.51:small?h*.46+R*.37:h*.725;
+ const x=w/2+v.x,dy=h/2+v.y+(y-h/2)*k;
+ const radii=useMemo(()=>{
+   const n=count;
+   const weights=Array.from({length:n},(_,i)=>1/(1+.075*i));
+   const one=(R-hole)/(weights.reduce((a,b)=>a+b,0)||1);
+   let r=hole;return [hole,...weights.map(v=>r+=v*one)]
+ },[R,hole,count]);
+ const sectors=useMemo(()=>fanSectors(pedigree.root,a),[pedigree,a,count]);
+ function enter(ev:React.PointerEvent<SVGGElement>,title:string){
+   if(ev.pointerType==='touch'||ev.buttons)return;
+   const box=ev.currentTarget.ownerSVGElement!.getBoundingClientRect();
+   tip({x:bound(ev.clientX-box.left,100,w-100),y:Math.max(45,ev.clientY-box.top-10),title})
+ }
+ function action(label:string,click:()=>void){
+   return {role:'button',tabIndex:0,'aria-label':label,onClick:click,
+     onPointerMove:(e:React.PointerEvent<SVGGElement>)=>enter(e,label),onPointerLeave:()=>tip(null),
+     onKeyDown:(e:React.KeyboardEvent)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();click()}}}
+ }
+ const list=useMemo(()=>sectors.map(({path,start,end:stop,person:p})=>{
+   const d=path.length,r=radii[d-1],end=radii[d],mid=(start+stop)/2;
+   const ring=(r+end)/2,len=ring*(stop-start)*rad,thick=end-r;
+   const [tx,ty]=polar(ring,mid),b=d===1?(path==='0'?0:2):parseInt(path.slice(0,2),2);
+   const name=p?.name?.split(/[,(]/)[0].trim()||'',words=name.split(' ');
+   const title=name?p!.name+(d>1?' · '+(path[0]==='0'?'по отцу':'по матери'):''):'Имя неизвестно';
+   const tangent=d<=2||len>=thick*1.18;
+   const long=words.length>=3&&p?.nameStatus!=='role'?words[0]+' '+words.at(-1):name;
+   const horizontal=tangent?len:thick,vertical=tangent?thick:len;
+   const label=p?.nameStatus==='role'?'Имя неизвестно':k>=1.8&&horizontal*k>=long.length*5.7+6?long:words[0];
+   const fontBase=R*(d<=2?.038:.034)*(small?1.44:1);
+   const fs=Math.min(Math.max(11,fontBase),21/k,vertical*.42,horizontal/(label.length*.565+1.25));
+   const visible=!!name&&fs*k>=(small?5.8:6.4)&&vertical*k>=9;
+   const years=p?.nameStatus==='inferred'?'по отчеству':p?.name?lifespan(p):'';
+   const line=visible&&years&&fs*k>=10&&vertical>=fs*2.35&&horizontal>fs*.49*years.length;
+   const hue=shade(b,Math.max(.35,1-.092*(d-1)));
+   const click=()=>choose(path,p);
+   return <g className={'sector'+(name?' known':' blank')} key={path} {...(name?action(title,click):{'aria-hidden':true as const})}>
+     <path d={wedge(start,stop,r,end)} fill={hue} fillOpacity={name?1:.24}
+       stroke="#faf9f4" strokeOpacity=".8" strokeWidth={Math.min(1.7,.98*k)} vectorEffect="non-scaling-stroke"/>
+     {visible&&<g className="sectorText" transform={'translate('+tx+' '+ty+') rotate('+(tangent?mid:(mid<0?mid+90:mid-90))+')'}>
+       <text y={line?-fs*.43:0} fontSize={fs}>{label}</text>
+       {line&&<text className="yr" y={fs*.74} fontSize={fs*.675}>{years}</text>}
+     </g>}
+   </g>
+ }),[sectors,radii,k,tree,choose]);
+ const parts=root.name.split(/[,(]/)[0].trim().split(' '),name=parts.length>2?parts[0]+' '+parts.at(-1):parts.join(' ');
+ return <><svg className="fan" width={w} height={h} viewBox={'0 0 '+w+' '+h} onPointerDown={()=>tip(null)} onPointerLeave={()=>tip(null)}>
+    <defs><clipPath id="crop"><rect x={-portrait/2} y={-portrait/2} width={portrait} height={portrait} rx={portrait*.11}/></clipPath></defs>
+    <g transform={'translate('+x+' '+dy+') scale('+k+')'}>
       {list}
       {depth>0&&<LowerTree rows={rows} top={anchor} height={lower} zoom={k} width={w-20} choose={choose}/>}
-      <g role="button" className="root" aria-label={root.name} tabIndex={0} onClick={()=>choose('',root)} onKeyDown={e=>{if(e.key==='Enter')choose('',root)}}>
-        <circle r={rr+3} fill="#fbf9f2" stroke="#ac9c7866" strokeWidth={.9}/>
-        <circle r={rr} fill="#364b41"/>
-        {!root.photo?<text fontStyle="italic" fontSize={rr*1.1} y={1} fill="#fffaf0">{root.name.slice(0,1).toUpperCase()}</text>:
-          <image clipPath="url(#crop)" x={-rr} y={-rr} width={2*rr} height={2*rr} href={fileURL()} preserveAspectRatio="xMidYMid slice"/>}
-        <text y={titleY} fontSize={R<120?13:small?17:21} fill="#2c312d">{short(root.name.split(" ").length>2?root.name.split(" ")[0]+" "+root.name.split(" ").slice(-1)[0]:root.name,small?23:35)}</text>
-        <text y={dateY} className="yr" fill="#74736b" fontSize={R<120?10:13}>{lifespan(root)}</text>
+      <g className="root" role="button" aria-label={root.name} tabIndex={0} onClick={()=>choose('',root)} onPointerMove={e=>enter(e,root.name)} onPointerLeave={()=>tip(null)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' ')choose('',root)}}>
+        <circle r={hole} fill="transparent"/>
+        <g clipPath="url(#crop)">
+          <rect x={-portrait/2} y={-portrait/2} width={portrait} height={portrait} fill="#dfdace"/>
+          {!root.photo?<text fontStyle="italic" fontSize={portrait*.46} fill="#534d42">{initials(root.name)}</text>:root.photoFrame?<svg x={-portrait/2} y={-portrait/2} width={portrait} height={portrait} viewBox={root.photoFrame.slice(0,2).concat(root.photoFrame[2],root.photoFrame[2]).join(' ')} overflow="hidden"><image width={root.photoFrame[3]} height={root.photoFrame[4]} href={fileURL(root.photo)}/></svg>:<image x={-portrait/2} y={-portrait/2} width={portrait} height={portrait} href={fileURL(root.photo)} preserveAspectRatio="xMidYMid slice"/>}
+        </g>
+        <text y={nameY} fontSize={portrait*Math.min(.34,5.25/name.length)} fill="#27231f">{name}</text>
+        <text y={dateY} className="yr" fill="#655f54" fontSize={portrait*.242}>{lifespan(root)}</text>
       </g>
     </g>
-  </svg>
+  </svg>{hint&&<div className="tip" style={{left:hint.x,top:hint.y}}>{hint.title}</div>}</>
 }
