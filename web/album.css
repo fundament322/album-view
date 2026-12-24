@@ -62,3 +62,15 @@ summary{padding:10px 0;color:var(--green);font-weight:600}
 .big img.biggest{max-width:none;max-height:none;width:180vw}
 @media(max-width:850px){footer{flex-direction:column;gap:12px}.focus{max-width:94vw}.round{display:none}.tools{width:100%;justify-content:center}.tools select{font-size:16px;font-weight:400;padding:8px}.zoom button{width:40px}.zoom button:nth-child(2){width:52px}.pill{padding:9px 13px;font-size:17px}.focus{padding:8px 14px}.paper{padding:18px 16px 70px}.row{gap:9px}.initial{width:38px;height:38px}button svg{width:20px}.zoom{padding:0 3px}}
 @media(max-height:520px){header,footer{padding:6px 12px;flex-direction:row}.focus small,.tools select{display:none}.focus{white-space:nowrap}.tools{width:auto}.focus{font-size:16px}.bar{height:75px}}
+.branch[role="button"]{cursor:pointer;outline:none}
+.branch[role="button"]:is(:hover,:focus-visible) rect{fill:#c5dfcf;stroke:#376048;stroke-width:2}
+.lineage{background:#edf1e9;border-radius:16px;margin:14px 0 20px;overflow:hidden}
+.lineage summary{display:flex;align-items:center;justify-content:space-between;font-size:1em;font-weight:600;cursor:pointer;min-height:50px;padding:12px 16px;color:#23483a}
+.lineage summary::-webkit-details-marker{display:none}
+.lineage summary:hover,.lineage button:hover{background:#e2eadf}
+.lineage summary svg,.lineage button svg{width:20px;height:20px;flex-shrink:0}
+.lineage[open] summary svg{transform:rotate(180deg)}
+.lineage section{margin:0 12px 12px;padding:12px 12px 2px;background:#fffefb;border-radius:12px}
+.lineage h3{margin:0 0 4px;font:normal 1.15em var(--book);letter-spacing:0;color:#315342}
+.lineage button{display:flex;width:100%;text-align:left;justify-content:space-between;align-items:center;gap:8px;line-height:1.35;min-height:50px;padding:12px 0;border-top:1px solid #e4e9e1}
+.lineage small{display:block;font-size:.86em;margin-top:3px}

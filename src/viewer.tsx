@@ -1,5 +1,6 @@
 import React,{useEffect,useMemo,useState,useRef} from 'react';
 import {createRoot} from 'react-dom/client';
+import {DescendantList} from './descendants';
 import {Fan,home,Zoom} from './fan';
 import {kinship,relatives} from './kin';
 import {treeSchema,byId,join,lifespan,genWord} from './model';
@@ -53,6 +54,7 @@ function Viewer({tree,photo}){
  {person?<article key={person.id}>
  <small>{join(link(person),person.nameStatus==='role'&&'Имя неизвестно',person.nameStatus==='reading'&&'Имя требует сверки',person.nameStatus==='inferred'&&'Имя по отчествам детей')}</small>
  <h1>{person.name}</h1>
+ <DescendantList tree={tree} person={person} open={open}/>
  {person.photo&&<Photo file={person.photo} title={person.name} photo={photo} show={show} portrait/>}
  {(person.birth||person.birthplace)&&<p><b>Рождение</b> · {join(person.birth,person.birthplace)}</p>}
  {(person.death||person.deathplace)&&<p><b>Смерть</b> · {join(person.death,person.deathplace)}</p>}

@@ -1,6 +1,8 @@
 'use client';
 import React,{useEffect,useRef,useState,useMemo} from 'react';
 import {type Tree,type Person,who,byId,lifespan} from './model';
+import {descendants} from './descent';
+import {LowerTree} from './descendants';
 import {Minus,Plus,Scan} from 'lucide-react';
 
 export const home={x:0,y:0,k:1};
@@ -71,10 +73,18 @@ export function Fan({tree,focus,gens,choose,view,move}:{tree:Tree,focus:string,g
 function Drawing({w,h,tree,focus,gens,choose,view:v}:{w:number,h:number,tree:Tree,focus:string,gens:number,choose:(path:string,p?:Person)=>void,view:View}){
   const root=byId(tree,focus)!,small=w<740;
   const top=h<540?65:small?80:88,bottom=h<540?68:w<921?154:99,space=Math.max(143,h-top-bottom);
-  const R=Math.max(70,Math.min(w*(small?.485:.456),space/1.245));
-  const y=top+(space+R*.755)/2;
+  const rows=useMemo(()=>descendants(tree,focus).slice(0,gens-1),[tree,focus,gens]);
+  const depth=rows.length;
+  const R=depth?Math.max(46,Math.min(w*.475,(space-56)/(1.11+.265*depth))):
+    Math.max(70,Math.min(w*(small?.485:.456),space/1.245));
+  const hole=Math.min(R*.245,Math.max(42,R*.116)),a=depth?90:103.5;
+  const rr=Math.min(hole*.79,small?33:51);
+  const titleY=rr+(R<120?14:23);
+  const dateY=titleY+(R<120?14:22);
+  const anchor=(lifespan(root)||focus===tree.root?dateY:titleY)+(R<120?8:12);
+  const lower=Math.min(74*depth,Math.max(10,space-R-anchor));
+  const y=top+(depth?(space+R-anchor-lower)/2:(space+R*.755)/2);
   const x=w/2,k=v.k,dy=h/2+v.y+(y-h/2)*k;
-  const hole=Math.min(R*.245,Math.max(42,R*.116)),a=103.5;
   const count=gens-1;
   const weights=Array.from({length:count},(_,i)=>[1.23,1.16,1.10,1.03,1,.95,.89,.82][i]||.7);
   const unit=(R-hole)/weights.reduce((a,b)=>a+b,0);
@@ -132,19 +142,19 @@ function Drawing({w,h,tree,focus,gens,choose,view:v}:{w:number,h:number,tree:Tre
       r=end;level=next;
     }
     return elements;
-  },[tree,root,count,hole,unit,k]);
-  const rr=Math.min(hole*.79,small?33:51);
+  },[tree,root,count,hole,unit,k,a,choose]);
   return <svg className="fan" width={w} height={h} viewBox={'0 0 '+w+' '+h}>
     <defs><clipPath id="crop"><circle r={rr}/></clipPath></defs>
     <g transform={'translate('+(x+v.x)+' '+dy+') scale('+k+')'}>
       {list}
+      {depth>0&&<LowerTree rows={rows} top={anchor} height={lower} zoom={k} width={w-20} choose={choose}/>}
       <g role="button" className="root" aria-label={root.name} tabIndex={0} onClick={()=>choose('',root)} onKeyDown={e=>{if(e.key==='Enter')choose('',root)}}>
         <circle r={rr+3} fill="#fbf9f2" stroke="#ac9c7866" strokeWidth={.9}/>
         <circle r={rr} fill="#364b41"/>
         {!root.photo?<text fontStyle="italic" fontSize={rr*1.1} y={1} fill="#fffaf0">{root.name.slice(0,1).toUpperCase()}</text>:
           <image clipPath="url(#crop)" x={-rr} y={-rr} width={2*rr} height={2*rr} href={fileURL()} preserveAspectRatio="xMidYMid slice"/>}
-        <text y={rr+23} fontSize={small?17:21} fill="#2c312d">{short(root.name.split(" ").length>2?root.name.split(" ")[0]+" "+root.name.split(" ").slice(-1)[0]:root.name,small?23:35)}</text>
-        <text y={rr+45} className="yr" fill="#74736b" fontSize={13}>{lifespan(root)}</text>
+        <text y={titleY} fontSize={R<120?13:small?17:21} fill="#2c312d">{short(root.name.split(" ").length>2?root.name.split(" ")[0]+" "+root.name.split(" ").slice(-1)[0]:root.name,small?23:35)}</text>
+        <text y={dateY} className="yr" fill="#74736b" fontSize={R<120?10:13}>{lifespan(root)}</text>
       </g>
     </g>
   </svg>
