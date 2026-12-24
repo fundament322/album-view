@@ -8,8 +8,11 @@ const cap=(s:string)=>s.charAt(0).toUpperCase()+s.slice(1);
 
 function sibling(a:Person,b:Person){
   const mother=a.mother&&a.mother===b.mother,father=a.father&&a.father===b.father;
-  if(!mother&&!father&&!a.siblings.includes(b.id)&&!b.siblings.includes(a.id))return '';
   const half=a.halfSiblings.includes(b.id)||b.halfSiblings.includes(a.id);
+  if(!mother&&!father){
+    if(half)return gender(b,'Неполнородный брат','Неполнородная сестра','Брат или сестра по одному родителю');
+    if(!a.siblings.includes(b.id)&&!b.siblings.includes(a.id))return '';
+  }
   if(mother&&!father&&(half||a.father&&b.father))
     return gender(b,'Единоутробный брат','Единоутробная сестра','Брат или сестра по матери');
   if(father&&!mother&&(half||a.mother&&b.mother))
@@ -40,6 +43,14 @@ function neighbors(t:Tree,p:Person):Edge[]{
   }
   const order={up:0,sibling:1,down:2,family:3};
   return edges.sort((a,b)=>order[a.kind]-order[b.kind]);
+}
+
+export function siblingsOf(t:Tree,p:Person):[string,Person][]{
+  const result=new Map<string,[string,Person]>();
+  for(const {to,kind,label} of neighbors(t,p)){
+    if(kind==='sibling'&&to.name.trim())result.set(to.id,[label,to]);
+  }
+  return [...result.values()];
 }
 
 export function relatives(t:Tree,p:Person):[string,Person][]{

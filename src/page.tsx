@@ -1,5 +1,6 @@
 'use client';
 import {ancestry} from './ancestry';
+import {TreeFamily,CardSiblings} from './Siblings';
 import {kinship,relatives} from './kin';
 import {ArchiveView,Reader} from './ArchiveView';
 import {Chronicle,FamilyBook} from './TimeBook';
@@ -157,6 +158,7 @@ export default function Page({initialTree}:{initialTree:Tree}){
     const bio=person.bio||'';
     return <><div className="identity"><ProfilePortrait p={person}/><div><h2>{person.name}</h2><button className="who" onClick={()=>section(1)}>{join(relations.get(person.id)?.label||'Родство пока не указано',status(person),lifespan(person))}<ChevronRight/></button></div></div>
       <MorePortraits p={person}/>
+      <CardSiblings tree={tree} person={person} profile={profile} mount={mount}/>
       <div className="actions"><button className="primary" onClick={()=>mount(person.id)}><GitFork/>В центр</button></div>
       <div className="segments profileTabs">{['История','Семья','Источники','Заметки'].map((s,i)=><button key={i} className={pt===i?'on':''} onClick={e=>{section(i);const a=e.currentTarget.closest('aside');if(a&&a.scrollTop>120)a.scrollTo({top:e.currentTarget.parentElement!.offsetTop-60})}}>{s}</button>)}</div>
       {pt===0&&<>
@@ -217,7 +219,7 @@ export default function Page({initialTree}:{initialTree:Tree}){
     <button className="float search" aria-label="Поиск" onClick={()=>open({type:'search'})}><Search/><span>Поиск</span><kbd>⌘ K</kbd></button>
    </div>
   </header>
-  {tab===0&&!list&&<><Fan {...{tree,focus,pedigree,choose:chooser,view,move}}/>
+  {tab===0&&!list&&<><TreeFamily tree={tree} person={selected} profile={profile} mount={mount}><Fan {...{tree,focus,pedigree,choose:chooser,view,move}}/></TreeFamily>
     {focus!==tree.root&&<button className="float backroot" onClick={()=>mount(tree.root)}><House/>К началу</button>}</>}
   {tab===3&&<Places selected={panel?.type==='place'?place:undefined} sidebar={panel?.type==='place'} tree={tree} events={shown} open={s=>open({type:'place',id:s})} view={view} move={move}/>}
   {tab===1&&<div className="float segments upper">{['Галерея','Указатель'].map((s,i)=><button key={i} className={grid===(i===0)?'on':''} onClick={()=>gallery(i===0)}>{s}</button>)}</div>}
