@@ -1,6 +1,6 @@
 export type Person={
   nameStatus?:'role'|'inferred'|'reading', id:string, name:string, sex:'m'|'f'|'',
-  father?:string,mother?:string,siblings:string[],halfSiblings:string[],partners:string[],
+  father?:string,mother?:string,siblings:string[],halfSiblings:string[],partners:string[],stepParents?:string[],
   photo?:string,photoOriginal?:boolean,photoExtras?:string[],photoFrame?:[number,number,number,number,number],birth:string,death:string,
   birthplace:string,deathplace:string,bio:string,source:string,notes:string
 };

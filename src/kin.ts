@@ -36,6 +36,11 @@ function neighbors(t:Tree,p:Person):Edge[]{
     }else{
       const label=sibling(p,to),children=coParents.get(to.id);
       if(label)edges.push({to,kind:'sibling',label});
+      // Only explicit step-relations are shown. They never enter blood paths.
+      else if(p.stepParents?.includes(to.id))
+        edges.push({to,kind:'family',label:gender(to,'Отчим','Мачеха','Мачеха или отчим')});
+      else if(to.stepParents?.includes(p.id))
+        edges.push({to,kind:'family',label:gender(to,'Пасынок','Падчерица','Пасынок или падчерица')});
       else if(p.partners.includes(to.id)||to.partners.includes(p.id))
         edges.push({to,kind:'family',label:gender(to,'Партнёр','Партнёрша','Партнёр')});
       else if(children)edges.push({to,kind:'family',label:gender(to,'Отец','Мать','Родитель')+(children===1?' общего ребёнка':' общих детей')});
