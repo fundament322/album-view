@@ -52,7 +52,7 @@ function collection(t:Tree){
      const members=t.people.filter(x=>x.source.includes(ref)).map(x=>x.id);
      const shared=t.items.find(e=>!e.file&&fileRef(e.source)===ref&&members.every(id=>e.people.includes(id)));
      const title=p.name;
-     records.push({id:'ref:'+p.id,title:shared?.title||title,people:members,date:shared?.date||'',place:shared?.place||'',text:shared?.text||p.bio,transcription:'',source:p.source})
+     records.push(shared||{id:'ref:'+p.id,title,people:members,date:'',place:'',text:p.bio,transcription:'',source:p.source})
    }
  }
  return [...docs,...records];
@@ -175,12 +175,12 @@ export default function Page({initialTree}:{initialTree:Tree}){
         {relatives(tree,person).length>0&&<><h3>Семья</h3><div className="bonds">{kinLine(person)}</div></>}
       </>}
       {pt===1&&<><DescendantList tree={tree} person={person} open={p=>profile(p.id)}/><small>Близкие · {person.name}</small>{relatives(tree,person).map(([s,x])=>row(x,s))}</>}
-      {pt===2&&<><Sources value={person.source||'Источники пока не указаны.'}/>{pictures.map(eventRow)}{linked.filter(e=>!e.file&&e.source&&e.source!==person.source).map(eventRow)}</>}
+      {pt===2&&<><Sources value={person.source||'Источники пока не указаны.'}/>{pictures.map(eventRow)}{linked.filter(e=>!e.file&&e.source&&e.source!==person.source&&!pictures.some(doc=>doc.id===e.id)).map(eventRow)}</>}
       {pt===3&&<p className="prose">{person.notes||'Заметок пока нет.'}</p>}
     </>;
    case 'search':return <><h2>Поиск</h2><p className="sub">В центре · {selected.name}</p><input placeholder="Имя, родство, год или город"  aria-label="Поиск" autoFocus value={q} onChange={e=>query(e.target.value)}/>
     <h3>Семья · {matchesFamily.length}</h3>{matchesFamily.map(p=>row(p,relation(p)))}
-    {q&&<><h3>События и материалы</h3>{[...events,...docs.filter(e=>!e.file)].filter(e=>matches(q,e.title,e.date,e.place,e.text,e.transcription,e.source)).map(eventRow)}</>}
+    {q&&<><h3>События и материалы</h3>{[...events,...docs.filter(e=>!e.file&&!events.some(event=>event.id===e.id))].filter(e=>matches(q,e.title,e.date,e.place,e.text,e.transcription,e.source)).map(eventRow)}</>}
     </>;
    case 'places':return <><h2>Места семьи</h2><input aria-label="Фильтр мест" placeholder="Поиск по названию" value={q} onChange={e=>query(e.target.value)}/>{locations.filter(s=>matches(q,s)).map(s=><button className="row" key={s} onClick={()=>open({type:'place',id:s})}><MapPin/><span>{s}<small>{!coord(tree,s)?'Нужны координаты':shown.filter(e=>e.place===s).length+' '+plural(shown.filter(e=>e.place===s).length,['событие','события','событий'])}</small></span><ChevronRight/></button>)}</>;
    case 'place':{
