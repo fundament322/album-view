@@ -7,7 +7,7 @@ import {Chronicle,FamilyBook} from './TimeBook';
 import {FileText,GitFork,Minus,ChartPie,Calendar,Link2,Scan} from 'lucide-react';
 import {useEffect,useMemo,useRef,useState,Fragment} from 'react';
 import {Archive,BookOpen,CalendarDays,Check,ChevronDown,ChevronLeft,ChevronRight,Layers,List,MapPin,Network,Plus,Search,Users,X,Info,House} from 'lucide-react';
-import {byId,eventList,genWord,join,lifespan,plural,normalize,year,type Tree,type Item,type Person} from './model';
+import {hypothesisLabel,byId,eventList,genWord,join,lifespan,plural,normalize,year,type Tree,type Item,type Person} from './model';
 import {DescendantList} from './descendants';
 import {Fan,home,Zoom} from './fan';
 import {Places,coord,nearbyPlaces} from './places';
@@ -34,6 +34,7 @@ function ProfilePortrait({p}:{p:Person}){
  </>;
 }
 function status(p:Person){
+ if(p.hypothesis)return hypothesisLabel(p);
  if(p.nameStatus==='reading')return 'Имя требует сверки';
  return p.nameStatus==='role'?'Имя неизвестно':p.nameStatus==='inferred'?'Имя по отчествам детей':'';
 }
@@ -145,7 +146,7 @@ export default function Page({initialTree}:{initialTree:Tree}){
  }
  function kinLine(p:Person){
    return relatives(tree,p)
-     .map(([s,x])=><button key={x.id} onClick={()=>profile(x.id)}><Avatar p={x}/><span><b>{x.name.split(' ')[0]}</b><small>{s}</small></span></button>)
+     .map(([s,x])=><button key={x.id} onClick={()=>profile(x.id)}><Avatar p={x}/><span><b>{x.name.split(' ')[0]}</b><small>{join(s,x.hypothesis==='parent'&&'предположительно')}</small></span></button>)
  }
  function changeZoom(n:number){
    adjust(Math.max(.5,Math.min(3,n)));

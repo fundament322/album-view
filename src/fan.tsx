@@ -1,6 +1,6 @@
 'use client';
 import React,{useEffect,useRef,useState,useMemo} from 'react';
-import {type Tree,type Person,lifespan} from './model';
+import {hypothesisLabel,type Tree,type Person,lifespan} from './model';
 import {Portrait,hasPortrait} from './Portrait';
 import {fanSectors,type Pedigree} from './ancestry';
 import {descendants} from './descent';
@@ -110,11 +110,11 @@ function Drawing({w,h,tree,focus,pedigree,choose,view:v}:FanProps&{w:number,h:nu
    const ring=(r+end)/2,len=ring*(stop-start)*rad,thick=end-r;
    const [tx,ty]=polar(ring,mid),b=d===1?(path==='0'?0:2):parseInt(path.slice(0,2),2);
    const name=p?.name?.split(/[,(]/)[0].trim()||'',words=name.split(' ');
-   const title=name?p!.name+(d>1?' · '+(path[0]==='0'?'по отцу':'по матери'):''):'Имя неизвестно';
+   const title=name?p!.name+(p?.hypothesis?' · '+hypothesisLabel(p):'')+(d>1?' · '+(path[0]==='0'?'по отцу':'по матери'):''):'Имя неизвестно';
    const tangent=d<=2||len>=thick*1.18;
    const long=words.length>=3&&p?.nameStatus!=='role'?words[0]+' '+words.at(-1):name;
    const horizontal=tangent?len:thick,vertical=tangent?thick:len;
-   const label=p?.nameStatus==='role'?'Имя неизвестно':k>=1.8&&horizontal*k>=long.length*5.7+6?long:words[0];
+   const label=(p?.nameStatus==='role'?'Имя неизвестно':k>=1.8&&horizontal*k>=long.length*5.7+6?long:words[0])+(p?.hypothesis?' ?':'');
    const fontBase=R*(d<=2?.038:.034)*(small?1.44:1);
    const fs=Math.min(Math.max(11,fontBase),21/k,vertical*.42,horizontal/(label.length*.565+1.25));
    const visible=!!name&&fs*k>=(small?5.8:6.4)&&vertical*k>=9;
@@ -131,13 +131,14 @@ function Drawing({w,h,tree,focus,pedigree,choose,view:v}:FanProps&{w:number,h:nu
      </g>}
    </g>
  }),[sectors,radii,k,tree,choose]);
- const parts=root.name.split(/[,(]/)[0].trim().split(' '),name=parts.length>2?parts[0]+' '+parts.at(-1):parts.join(' ');
+ const parts=root.name.split(/[,(]/)[0].trim().split(' '),name=(parts.length>2?parts[0]+' '+parts.at(-1):parts.join(' '))+(root.hypothesis?' ?':'');
+ const rootLabel=root.name+(root.hypothesis?' · '+hypothesisLabel(root):'');
  return <><svg className="fan" width={w} height={h} viewBox={'0 0 '+w+' '+h} onPointerDown={()=>tip(null)} onPointerLeave={()=>tip(null)}>
     <defs><clipPath id="crop"><rect x={-portrait/2} y={-portrait/2} width={portrait} height={portrait} rx={portrait*.11}/></clipPath></defs>
     <g transform={'translate('+x+' '+dy+') scale('+k+')'}>
       {list}
       {depth>0&&<LowerTree rows={rows} top={anchor} height={lower} zoom={k} width={w-20} choose={choose}/>}
-      <g className="root" role="button" aria-label={root.name} tabIndex={0} onClick={()=>choose('',root)} onPointerMove={e=>enter(e,root.name)} onPointerLeave={()=>tip(null)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' ')choose('',root)}}>
+      <g className="root" role="button" aria-label={rootLabel} tabIndex={0} onClick={()=>choose('',root)} onPointerMove={e=>enter(e,rootLabel)} onPointerLeave={()=>tip(null)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' ')choose('',root)}}>
         <circle r={hole} fill="transparent"/>
         <g clipPath="url(#crop)">
           <rect x={-portrait/2} y={-portrait/2} width={portrait} height={portrait} fill="#dfdace"/>

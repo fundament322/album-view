@@ -1,5 +1,5 @@
 export type Person={
-  nameStatus?:'role'|'inferred'|'reading', id:string, name:string, sex:'m'|'f'|'',
+  hypothesis?:'parent'|'surname', nameStatus?:'role'|'inferred'|'reading', id:string, name:string, sex:'m'|'f'|'',
   father?:string,mother?:string,siblings:string[],halfSiblings:string[],partners:string[],stepParents?:string[],
   photo?:string,photoOriginal?:boolean,photoExtras?:string[],photoFrame?:[number,number,number,number,number],birth:string,death:string,
   birthplace:string,deathplace:string,bio:string,source:string,notes:string
@@ -20,6 +20,12 @@ export function normalize(tree:Tree){
 }
 export type Parent='father'|'mother';
 export const join=(...ss:(string|undefined|false)[])=>ss.filter(Boolean).join(' · ');
+
+export function hypothesisLabel(p?:Person){
+  if(p?.hypothesis==='parent')return 'Предположительно';
+  if(p?.hypothesis==='surname')return 'Фамилия указана предположительно';
+  return '';
+}
 export const year=(d:string)=>d.match(/\d{3,4}/)?.[0]||'';
 export const lifespan=(p:Person)=>p.death?(year(p.birth)||'?')+' – '+(year(p.death)||'?'):year(p.birth)?'р. '+year(p.birth):'';
 export const plural=(n:number,s:string[])=>s[(n%100>=11&&n%100<=14)?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];

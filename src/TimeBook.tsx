@@ -1,7 +1,7 @@
 'use client';
 import {Fragment, useEffect, useMemo, useRef, useState, type CSSProperties} from 'react';
 import {Award, BookOpen, FileText, Flower2, Leaf, ScrollText, X} from 'lucide-react';
-import {byId, join, year, type Tree, type Item, type Person} from './model';
+import {hypothesisLabel,byId, join, year, type Tree, type Item, type Person} from './model';
 import {Portrait,hasPortrait} from './Portrait';
 import {fileURL} from './fan';
 import {coord} from './places';
@@ -174,7 +174,7 @@ export function FamilyBook({tree,events,read,profile,relation}:Props&{relation:(
   const n=sources.indexOf(s);
   return n>=0?<sup><button className="tb-link" aria-label={'Источник '+(n+1)} onClick={()=>jump(chapters.length-1,'tb-note-'+n)}>{n+1}</button></sup>:null;
  };
- const personLink=(p:Person)=><button className="tb-link" onClick={()=>profile(p.id)}>{p.name}</button>;
+ const personLink=(p:Person)=><button className="tb-link" onClick={()=>profile(p.id)}>{p.name}{p.hypothesis?' ?':''}</button>;
  return <div className="tb-reader">
   <div ref={pane} className="tb-scroll">
    <article className="tb-book">
@@ -210,7 +210,7 @@ export function FamilyBook({tree,events,read,profile,relation}:Props&{relation:(
         const linked=stories.findIndex(t=>t.person?.id===x.id||t.items.some(e=>e.people.includes(x.id)));
         return <div key={x.id} className="tb-record">
          <h3>{personLink(x)}{note(x.source)}</h3>
-         <div className="tb-mention">{join(relation(x),x.nameStatus==='reading'&&'Имя требует сверки',x.nameStatus==='inferred'&&'Имя по отчествам детей',x.nameStatus==='role'&&'Имя неизвестно')}</div>
+         <div className="tb-mention">{join(relation(x),hypothesisLabel(x),x.nameStatus==='reading'&&'Имя требует сверки',x.nameStatus==='inferred'&&'Имя по отчествам детей',x.nameStatus==='role'&&'Имя неизвестно')}</div>
          {(x.birth||x.birthplace)&&<div>{join('Рождение',x.birth,x.birthplace)}</div>}
          {(x.death||x.deathplace)&&<div>{join('Смерть',x.death,x.deathplace)}</div>}
          {relatives(tree,x).map(([label,r])=><div key={r.id}>{label} · {personLink(r)}</div>)}
