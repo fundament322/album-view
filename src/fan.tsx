@@ -94,7 +94,16 @@ function Drawing({w,h,tree,focus,pedigree,choose,view:v}:FanProps&{w:number,h:nu
    const one=(R-hole)/(weights.reduce((a,b)=>a+b,0)||1);
    let r=hole;return [hole,...weights.map(v=>r+=v*one)]
  },[R,hole,count]);
- const sectors=useMemo(()=>fanSectors(pedigree.root,a),[pedigree,a,count]);
+ const sectors=useMemo(()=>{
+   // Sectors are visited parent-first along each path from the centre.
+   const uncertain=new Set<string>();
+   return fanSectors(pedigree.root,a).map(sector=>{
+     const {path,child,person}=sector;
+     const tentative=uncertain.has(path.slice(0,-1))||!!(person&&child.tentativeParents?.includes(person.id));
+     if(tentative)uncertain.add(path);
+     return {...sector,tentative};
+   });
+ },[pedigree,a]);
  function enter(ev:React.PointerEvent<SVGGElement>,title:string){
    if(ev.pointerType==='touch'||ev.buttons)return;
    const box=ev.currentTarget.ownerSVGElement!.getBoundingClientRect();
@@ -105,16 +114,17 @@ function Drawing({w,h,tree,focus,pedigree,choose,view:v}:FanProps&{w:number,h:nu
      onPointerMove:(e:React.PointerEvent<SVGGElement>)=>enter(e,label),onPointerLeave:()=>tip(null),
      onKeyDown:(e:React.KeyboardEvent)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();click()}}}
  }
- const list=useMemo(()=>sectors.map(({path,start,end:stop,person:p})=>{
+ const list=useMemo(()=>sectors.map(({path,start,end:stop,person:p,tentative})=>{
    const d=path.length,r=radii[d-1],end=radii[d],mid=(start+stop)/2;
    const ring=(r+end)/2,len=ring*(stop-start)*rad,thick=end-r;
    const [tx,ty]=polar(ring,mid),b=d===1?(path==='0'?0:2):parseInt(path.slice(0,2),2);
    const name=p?.name?.split(/[,(]/)[0].trim()||'',words=name.split(' ');
-   const title=name?p!.name+(p?.hypothesis?' · '+hypothesisLabel(p):'')+(d>1?' · '+(path[0]==='0'?'по отцу':'по матери'):''):'Имя неизвестно';
+   const note=p?.hypothesis?hypothesisLabel(p):tentative?'Родство под вопросом':'';
+   const title=name?p!.name+(note?' · '+note:'')+(d>1?' · '+(path[0]==='0'?'по отцу':'по матери'):''):'Имя неизвестно';
    const tangent=d<=2||len>=thick*1.18;
    const long=words.length>=3&&p?.nameStatus!=='role'?words[0]+' '+words.at(-1):name;
    const horizontal=tangent?len:thick,vertical=tangent?thick:len;
-   const label=(p?.nameStatus==='role'?'Имя неизвестно':k>=1.8&&horizontal*k>=long.length*5.7+6?long:words[0])+(p?.hypothesis?' ?':'');
+   const label=(p?.nameStatus==='role'?'Имя неизвестно':k>=1.8&&horizontal*k>=long.length*5.7+6?long:words[0])+(note?' ?':'');
    const fontBase=R*(d<=2?.038:.034)*(small?1.44:1);
    const fs=Math.min(Math.max(11,fontBase),21/k,vertical*.42,horizontal/(label.length*.565+1.25));
    const visible=!!name&&fs*k>=(small?5.8:6.4)&&vertical*k>=9;

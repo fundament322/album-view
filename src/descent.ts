@@ -1,6 +1,6 @@
 import type {Person,Tree} from './model';
 
-export type Branch = {person:Person,parent:Person};
+export type Branch = {person:Person,parent:Person,tentative?:boolean};
 
 // Group by generation and keep siblings together. If lines rejoin, show
 // the shared descendant once, on a shortest path from the chosen person.
@@ -14,13 +14,16 @@ export function descendants(tree:Tree,focus:string):Branch[][] {
     children.get(id)!.push(p);
   }
   const seen=new Set([focus]),rows:Branch[][]=[];
+  const tentativePaths=new Set<string>();
   let parents=[root];
   while(parents.length){
     const row:Branch[]=[];
     for(const parent of parents)for(const person of children.get(parent.id)||[]){
       if(seen.has(person.id))continue;
       seen.add(person.id);
-      row.push({person,parent});
+      const tentative=tentativePaths.has(parent.id)||!!person.tentativeParents?.includes(parent.id);
+      if(tentative)tentativePaths.add(person.id);
+      row.push({person,parent,tentative});
     }
     if(!row.length)break;
     rows.push(row);

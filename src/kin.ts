@@ -1,10 +1,15 @@
 import type {Person,Tree} from './model';
 
 type Kind='up'|'down'|'sibling'|'family';
-type Edge={to:Person,kind:Kind,label:string};
+type Edge={to:Person,kind:Kind,label:string,tentative?:boolean};
 export type Relation={label:string,path:string[],indirect?:boolean};
 const gender=(p:Person,m:string,f:string,unknown='Родственник')=>p.sex==='f'?f:p.sex==='m'?m:unknown;
 const cap=(s:string)=>s.charAt(0).toUpperCase()+s.slice(1);
+
+// A doubtful parent link qualifies this route, not the person's identity or marriage.
+// A personal parent hypothesis already has a separate badge in the profile.
+const qualify=(p:Person,label:string,tentative?:boolean)=>
+  tentative&&p.hypothesis!=='parent'?label+' · предположительно':label;
 
 function sibling(a:Person,b:Person){
   const mother=a.mother&&a.mother===b.mother,father=a.father&&a.father===b.father;
@@ -25,24 +30,31 @@ function neighbors(t:Tree,p:Person):Edge[]{
   const coParents=new Map<string,number>();
   for(const child of t.people){
     const other=child.father===p.id?child.mother:child.mother===p.id?child.father:undefined;
-    if(other)coParents.set(other,(coParents.get(other)||0)+1);
+    if(other&&!child.tentativeParents?.includes(p.id)&&!child.tentativeParents?.includes(other))
+      coParents.set(other,(coParents.get(other)||0)+1);
   }
   for(const to of t.people){
     if(to.id===p.id)continue;
     if(to.id===p.father||to.id===p.mother){
-      edges.push({to,kind:'up',label:to.id===p.father?'Отец':'Мать'});
+      edges.push({to,kind:'up',label:to.id===p.father?'Отец':'Мать',tentative:p.tentativeParents?.includes(to.id)});
     }else if(to.father===p.id||to.mother===p.id){
-      edges.push({to,kind:'down',label:gender(to,'Сын','Дочь','Ребёнок')});
+      edges.push({to,kind:'down',label:gender(to,'Сын','Дочь','Ребёнок'),tentative:to.tentativeParents?.includes(p.id)});
     }else{
       const label=sibling(p,to),children=coParents.get(to.id);
-      if(label)edges.push({to,kind:'sibling',label});
+      if(label){
+        const shared=[p.father,p.mother].filter((id):id is string=>!!id&&(id===to.mother||id===to.father));
+        const tentative=shared.length>0&&!p.siblings.includes(to.id)&&!to.siblings.includes(p.id)&&
+          shared.every(id=>p.tentativeParents?.includes(id)||to.tentativeParents?.includes(id));
+        edges.push({to,kind:'sibling',label,tentative});
+      }
       // Only explicit step-relations are shown. They never enter blood paths.
       else if(p.stepParents?.includes(to.id))
         edges.push({to,kind:'family',label:gender(to,'Отчим','Мачеха','Мачеха или отчим')});
       else if(to.stepParents?.includes(p.id))
         edges.push({to,kind:'family',label:gender(to,'Пасынок','Падчерица','Пасынок или падчерица')});
       else if(p.partners.includes(to.id)||to.partners.includes(p.id))
-        edges.push({to,kind:'family',label:gender(to,'Партнёр','Партнёрша','Партнёр')});
+        edges.push({to,kind:'family',label:p.firstWife===to.id?'Первая жена':to.firstWife===p.id?'Муж':
+          gender(to,'Партнёр','Партнёрша','Партнёр')});
       else if(children)edges.push({to,kind:'family',label:gender(to,'Отец','Мать','Родитель')+(children===1?' общего ребёнка':' общих детей')});
     }
   }
@@ -52,14 +64,14 @@ function neighbors(t:Tree,p:Person):Edge[]{
 
 export function siblingsOf(t:Tree,p:Person):[string,Person][]{
   const result=new Map<string,[string,Person]>();
-  for(const {to,kind,label} of neighbors(t,p)){
-    if(kind==='sibling'&&to.name.trim())result.set(to.id,[label,to]);
+  for(const {to,kind,label,tentative} of neighbors(t,p)){
+    if(kind==='sibling'&&to.name.trim())result.set(to.id,[qualify(to,label,tentative),to]);
   }
   return [...result.values()];
 }
 
 export function relatives(t:Tree,p:Person):[string,Person][]{
-  return neighbors(t,p).filter(e=>e.to.name).map(e=>[e.label,e.to]);
+  return neighbors(t,p).filter(e=>e.to.name).map(e=>[qualify(e.to,e.label,e.tentative),e.to]);
 }
 
 // Count generations on both sides of the common ancestor. A sibling step
@@ -93,7 +105,7 @@ export function kinship(t:Tree,focus:string){
   const links=new Map(t.people.map(p=>[p.id,neighbors(t,p)]));
   // Blood paths may ascend, cross one sibling link and descend. Never
   // ascend via a child to reach an unrelated parent or their ancestors.
-  const queue=[{id:focus,up:0,down:0,path:[focus]}];
+  const queue=[{id:focus,up:0,down:0,path:[focus],tentative:false}];
   for(let i=0;i<queue.length;i++){
     const {id,up,down,path}=queue[i];
     for(const edge of links.get(id)||[]){
@@ -103,8 +115,9 @@ export function kinship(t:Tree,focus:string){
       const route=[...path,to.id];
       const side=route[1]===root.father?' по отцу':route[1]===root.mother?' по матери':'';
       const label=path.length===1?edge.label:bloodLabel(to,a,b,side);
-      result.set(to.id,{label,path:route});
-      queue.push({id:to.id,up:a,down:b,path:route});
+      const tentative=queue[i].tentative||!!edge.tentative;
+      result.set(to.id,{label:qualify(to,label,tentative),path:route});
+      queue.push({id:to.id,up:a,down:b,path:route,tentative});
     }
   }
   // Also expose paths through co-parents or partners without asserting

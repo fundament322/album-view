@@ -11,8 +11,8 @@ export function DescendantList({tree,person,open}:{tree:Tree,person:Person,open:
     <summary><span>Потомки · {total}</span><ChevronDown/></summary>
     {rows.map((row,i)=><section key={i}>
       <h3>{generation(i+1)} · {row.length}</h3>
-      {row.map(({person:p,parent})=><button key={p.id} disabled={!p.name} onClick={()=>open(p)}>
-        <span>{p.name||'Имя неизвестно'}<small>{join(role(p,i+1),lifespan(p),
+      {row.map(({person:p,parent,tentative})=><button key={p.id} disabled={!p.name} onClick={()=>open(p)}>
+        <span>{p.name||'Имя неизвестно'}<small>{join(role(p,i+1),tentative&&'предположительно',lifespan(p),
           i>0&&!!parent.name&&(parent.sex==='m'?'Отец — ':parent.sex==='f'?'Мать — ':'Родитель — ')+parent.name,
           p.nameStatus==='reading'&&'Имя требует сверки')}</small></span>
         {p.name&&<ChevronRight/>}
@@ -36,28 +36,30 @@ export function LowerTree({rows,top,height,width,zoom,choose}:{
     const y=top+step*(i+1)-boxH/2;
     const start=i?y-step+boxH/2:top;
     const end=y-boxH/2;
-    for(const [j,{person:p,parent}] of row.entries()){
+    for(const [j,{person:p,parent,tentative}] of row.entries()){
       const x=cell*(j-(row.length-1)/2);
       const from=prev.get(parent.id)??0;
       prev.set(p.id,x);
       const mid=(start+end)/2;
-      edges.push(<path key={p.id} d={'M'+from+' '+start+' C'+from+' '+mid+' '+x+' '+mid+' '+x+' '+end}/>);
-      const kin=role(p,i+1),label=join(kin,p.name||'Имя неизвестно',lifespan(p));
+      edges.push(<path key={p.id} strokeDasharray={p.tentativeParents?.includes(parent.id)?'4 3':undefined}
+        d={'M'+from+' '+start+' C'+from+' '+mid+' '+x+' '+mid+' '+x+' '+end}/>);
+      const kin=role(p,i+1),label=join(kin,tentative&&'предположительно',p.name||'Имя неизвестно',lifespan(p));
       const first=p.name?.split(' ')[0]||'?';
       const lines=boxH>=35&&boxW*zoom>=64;
       const font=Math.min(16,boxH*(lines?.38:.63),Math.max(13/zoom,boxW/(first.length*.6+.8)));
       const chars=Math.max(1,Math.floor((boxW/font-.5)/.6));
       const name=first.length<=chars?first:first.slice(0,Math.max(1,chars-1))+(chars>1?'…':'');
-      const secondary=Math.min(12,boxH*.29,boxW/(kin.length*.61+1));
+      const caption=kin+(tentative?' ?':'');
+      const secondary=Math.min(12,boxH*.29,boxW/(caption.length*.61+1));
       const click=()=>{if(p.name)choose('',p)};
       nodes.push(<g key={p.id} className="branch" transform={'translate('+x+' '+y+')'}
         role={p.name?'button':'img'} aria-label={label} tabIndex={p.name?0:-1} onClick={click}
         onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();click()}}}>
         <title>{label}</title>
         <rect x={-boxW/2} y={-boxH/2} width={boxW} height={boxH} rx={Math.min(14,boxH*.32)}
-          fill={i%2?'#ecf2e9':'#dce9df'} stroke="#94b09e" vectorEffect="non-scaling-stroke"/>
+          fill={i%2?'#ecf2e9':'#dce9df'} stroke="#94b09e" strokeDasharray={tentative&&!lines?'4 3':undefined} vectorEffect="non-scaling-stroke"/>
         <text y={lines?-boxH*.15:0} fontSize={font} fill="#203f34">{name}</text>
-        {lines&&<text className="yr" y={boxH*.23} fontSize={secondary} fill="#345546">{kin}</text>}
+        {lines&&<text className="yr" y={boxH*.23} fontSize={secondary} fill="#345546">{caption}</text>}
       </g>);
     }
   });
